@@ -117,13 +117,16 @@ body.drag main{outline:3px dashed var(--acc);outline-offset:4px;border-radius:12
 #seek::-moz-range-progress{height:4px;background:#fff}
 #seek::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:0}
 .times{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.65);font-variant-numeric:tabular-nums}
-.ctrl{display:flex;align-items:center;justify-content:space-between;margin:8px 0 10px}
+.ctrl{display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px}
 .ctrl button{background:none;min-width:52px;min-height:56px;padding:0;font-size:22px;color:#fff}
 .ctrl .big{font-size:38px}
 .ctrl .pp{font-size:56px;min-width:72px}
-.ctrl [aria-pressed=true]{color:var(--acc)}
+#fShuf,#fRep{width:48px;height:48px;min-width:48px;min-height:48px;border-radius:50%;color:rgba(255,255,255,.55)}
+#fShuf[aria-pressed=true],#fRep[aria-pressed=true]{background:var(--acc);color:#fff}
+.mode{margin:0 0 10px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,.7)}
+.mmode{color:var(--acc);font-weight:700}
 .rep{position:relative}
-.rep small{position:absolute;top:10px;right:6px;font-size:10px;font-weight:800}
+.rep small{position:absolute;top:6px;right:6px;font-size:10px;font-weight:800}
 .extra{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .extra button{background:rgba(255,255,255,.1);font-size:13px;min-height:40px;color:rgba(255,255,255,.9);padding:0 6px}
 .extra [aria-pressed=true]{background:#fff;color:#111;font-weight:700}
@@ -171,7 +174,7 @@ dialog.fd{margin:auto;width:min(92vw,440px)}
   <div class="mcard">
     <div class="mprog"><i id="mProg"></i></div>
     <div class="mrow">
-      <button type="button" class="main" id="mOpen" aria-label="지금 재생 중 화면 열기"><span class="art" id="mArt">♪</span><span class="tx"><span class="t" id="mT"></span><span class="s" id="mA"></span></span></button>
+      <button type="button" class="main" id="mOpen" aria-label="지금 재생 중 화면 열기"><span class="art" id="mArt">♪</span><span class="tx"><span class="t" id="mT"></span><span class="s"><b class="mmode" id="mMode"></b><span id="mA"></span></span></span></button>
       <button type="button" class="ib" id="mPP" aria-label="재생"></button>
       <button type="button" class="ib" id="mNext" aria-label="다음 곡"></button>
     </div>
@@ -203,6 +206,7 @@ dialog.fd{margin:auto;width:min(92vw,440px)}
       <button type="button" class="big" id="fNext" aria-label="다음 곡"></button>
       <button type="button" class="rep" id="fRep" aria-pressed="false" aria-label="반복"></button>
     </div>
+    <p class="mode" id="fMode" aria-live="polite"></p>
     <div class="extra">
       <button type="button" id="fLyr" aria-pressed="false">가사</button>
       <button type="button" id="fQue" aria-pressed="false">대기열</button>
@@ -453,7 +457,7 @@ function artists(){
 const durText=v=>{const s=v.reduce((a,t)=>a+(t.dur||0),0);return s?longDur(s):''};
 const setCtx=(v,name)=>{ctxIds=v.map(t=>t.id);ctxLabel=name};
 const artEl=(aid,cls='art',ph='♪')=>`<span class="${cls}"${aid?` data-art="${esc(aid)}"`:''}>${aid?'':ph}</span>`;
-const playBtns=()=>`<div class="pa"><button type="button" data-play="1">${I.play} 재생</button><button type="button" data-play="shuf">${I.shuf} 셔플</button></div>`;
+const playBtns=()=>`<div class="pa"><button type="button" data-play="1">${I.play} 순서대로 재생</button><button type="button" data-play="shuf">${I.shuf} 섞어서 재생</button></div>`;
 function row(t,o={}){
   const lead=o.num!==undefined?`<span class="num">${o.num||''}</span>`:artEl(t.artId);
   const sub=[t.artist||'알 수 없는 가수',o.num!==undefined?fmt(t.dur):t.album].filter(Boolean).join(' · ');
@@ -612,7 +616,11 @@ function syncPlay(){
 function syncFav(){const t=idx.get(curId),f=!!(t&&t.fav);$('#fFav').innerHTML=f?I.heart:I.heartO;$('#fFav').setAttribute('aria-pressed',String(f))}
 function sleepLeft(){return sleepEnd?'곡 끝':sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+'분':''}
 function syncModes(){
-  $('#fShuf').innerHTML=I.shuf;$('#fShuf').setAttribute('aria-pressed',String(shuffle));
+  $('#fShuf').innerHTML=I.shuf;$('#fShuf').setAttribute('aria-pressed',String(shuffle));$('#fShuf').setAttribute('aria-label',shuffle?'셔플 켜짐, 누르면 끄기':'셔플 꺼짐, 누르면 켜기');
+  const rt={off:'반복 꺼짐',all:'목록 반복',one:'한 곡 반복'}[repeat];
+  $('#fMode').textContent=(shuffle?'셔플 켜짐':'순서대로')+' · '+rt;
+  const mm=[shuffle?'셔플':'',repeat==='all'?'반복':repeat==='one'?'한 곡 반복':''].filter(Boolean).join('·');
+  $('#mMode').textContent=mm?mm+' · ':'';
   $('#fRep').innerHTML=I.rep+(repeat==='one'?'<small>1</small>':'');$('#fRep').setAttribute('aria-pressed',String(repeat!=='off'));
   $('#fRep').setAttribute('aria-label',{off:'반복 꺼짐',all:'전체 반복',one:'한 곡 반복'}[repeat]);
   $('#fRate').textContent=rate+'×';$('#fRate').setAttribute('aria-pressed',String(rate!==1));

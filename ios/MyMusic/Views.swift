@@ -16,7 +16,7 @@ struct MyMusicApp: App {
                     await Library.shared.scanDocuments()
                     #if DEBUG
                     if ProcessInfo.processInfo.arguments.contains("-demoNowPlaying") {   // 개발 중 화면 확인용
-                        Player.shared.start(Library.shared.sorted(.title).map(\.id), at: nil, context: "모든 곡")
+                        Player.shared.start(Library.shared.sorted(.title).map(\.id), at: nil, shuffle: ProcessInfo.processInfo.arguments.contains("-demoShuffle") ? true : nil, context: "모든 곡")
                         Player.shared.showNowPlaying = true
                     }
                     #endif
@@ -368,10 +368,10 @@ struct PlayButtons: View {
     var body: some View {
         HStack(spacing: 12) {
             Button { player.start(ids, at: nil, shuffle: false, context: context) } label: {
-                Label("재생", systemImage: "play.fill").frame(maxWidth: .infinity)
+                Label("순서대로 재생", systemImage: "play.fill").frame(maxWidth: .infinity)
             }
             Button { player.start(ids, at: nil, shuffle: true, context: context) } label: {
-                Label("셔플", systemImage: "shuffle").frame(maxWidth: .infinity)
+                Label("섞어서 재생", systemImage: "shuffle").frame(maxWidth: .infinity)
             }
         }
         .font(.headline)
@@ -627,7 +627,12 @@ struct MiniPlayer: View {
             ArtView(id: t?.artID, size: 44, corner: 6)
             VStack(alignment: .leading, spacing: 1) {
                 Text(t?.title ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(t?.displayArtist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing: 4) {
+                    if player.shuffle { Image(systemName: "shuffle").foregroundStyle(Color.brand).accessibilityLabel("셔플 켜짐") }
+                    if player.repeatMode != .off { Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat").foregroundStyle(Color.brand) }
+                    Text(t?.displayArtist ?? "").foregroundStyle(.secondary).lineLimit(1)
+                }
+                .font(.caption)
             }
             Spacer(minLength: 0)
             Button { player.toggle() } label: {

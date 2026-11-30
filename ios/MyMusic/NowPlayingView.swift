@@ -139,14 +139,32 @@ struct NowPlayingView: View {
         .padding(.top, 14)
     }
 
+    /// 켜진 버튼은 주황 배경 + 흰 아이콘, 꺼진 버튼은 흐린 아이콘만
+    private func modeIcon(_ name: String, on: Bool) -> some View {
+        Image(systemName: name).font(.title3.weight(.semibold))
+            .foregroundStyle(on ? Color.white : Color.white.opacity(0.55))
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(on ? Color.brand : Color.clear))
+    }
+
+    private var modeText: String {
+        let s = player.shuffle ? "셔플 켜짐" : "순서대로"
+        let r = ["off": "반복 꺼짐", "all": "목록 반복", "one": "한 곡 반복"][player.repeatMode.rawValue]!
+        return "\(s) · \(r)"
+    }
+
     private var controls: some View {
+        VStack(spacing: 2) {
+            controlButtons
+            Text(modeText).font(.caption.weight(.semibold)).opacity(0.7)
+                .accessibilityLabel("재생 방식: \(modeText)")
+        }
+    }
+
+    private var controlButtons: some View {
         HStack {
-            Button { player.toggleShuffle() } label: {
-                Image(systemName: "shuffle").font(.title3)
-                    .foregroundStyle(player.shuffle ? Color.brand : Color.white.opacity(0.85))
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(player.shuffle ? "셔플 끄기" : "셔플 켜기")
+            Button { player.toggleShuffle() } label: { modeIcon("shuffle", on: player.shuffle) }
+            .accessibilityLabel(player.shuffle ? "셔플 켜짐, 누르면 끄기" : "셔플 꺼짐, 누르면 켜기")
             Spacer()
             Button { player.prev() } label: { Image(systemName: "backward.fill").font(.system(size: 30)).frame(width: 64, height: 64) }
                 .accessibilityLabel("이전 곡")
@@ -162,14 +180,12 @@ struct NowPlayingView: View {
                 .accessibilityLabel("다음 곡")
             Spacer()
             Button { player.cycleRepeat() } label: {
-                Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat").font(.title3)
-                    .foregroundStyle(player.repeatMode == .off ? Color.white.opacity(0.85) : Color.brand)
-                    .frame(width: 44, height: 44)
+                modeIcon(player.repeatMode == .one ? "repeat.1" : "repeat", on: player.repeatMode != .off)
             }
-            .accessibilityLabel("반복")
+            .accessibilityLabel(["off": "반복 꺼짐", "all": "목록 반복 중", "one": "한 곡 반복 중"][player.repeatMode.rawValue]!)
         }
         .buttonStyle(.plain)
-        .padding(.vertical, 6)
+        .padding(.top, 6)
     }
 
     private var extras: some View {
